@@ -1,0 +1,220 @@
+{
+  "info": {
+    "name": "Погода",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "JSON. Сессия передаётся cookie. Ошибки: объект с полем error. 400 — неверные поля или занятый логин; 401 — нет входа или неверные данные; 404 — нет города или доступной записи; 502 — недоступен Open-Meteo."
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:5000/api"
+    },
+    {
+      "key": "login",
+      "value": "student"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Регистрация",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/register",
+        "description": "201 — Логин: a–z, цифры, _, 3–24 символа; пароль 8–128. Возвращает login, role и устанавливает сессию.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/login",
+        "description": "200 — Возвращает login, role и cookie сессии.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Создание",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/history",
+        "description": "201 — Город 2–80 символов. Возвращает запись: id, user_id, city_id, login, city, country, temperature (°C), humidity (%), wind (км/ч), queried_at (UTC).",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city\": \"Москва\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if(pm.response.code===201) pm.collectionVariables.set(\"id\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Список",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/history",
+        "description": "200 — user — текущий пользователь, items — массив доступных записей."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Карточка",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/history/{{id}}",
+        "description": "200 — Одна запись по числовому ID."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Изменение",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/history/{{id}}",
+        "description": "200 — Заменяет город и показатели, возвращает обновлённую запись.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city\": \"Казань\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удаление",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/history/{{id}}",
+        "description": "200 — Удаляет запись. Ответ: {\"ok\":true}."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Выход",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/logout",
+        "description": "200 — Очищает сессию. Ответ: {\"ok\":true}."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
